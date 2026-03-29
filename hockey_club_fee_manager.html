@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アイスホッケー部 部費管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #f5f5f0; min-height: 100vh; padding: 1rem; }
+.app { max-width: 480px; margin: 0 auto; }
+.header { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 0.75rem; }
+.header h1 { font-size: 18px; font-weight: 500; color: #111; }
+.header p { font-size: 13px; color: #888; margin-top: 2px; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 0.5px solid #e0e0d8; border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.month-nav button { background: none; border: 0.5px solid #ccc; border-radius: 8px; padding: 4px 12px; cursor: pointer; font-size: 16px; color: #333; }
+.month-nav button:hover { background: #f5f5f0; }
+.month-label { font-size: 16px; font-weight: 500; color: #111; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 0.75rem; }
+.stat { background: #f0efe8; border-radius: 8px; padding: 0.75rem; text-align: center; }
+.stat-num { font-size: 22px; font-weight: 500; color: #111; }
+.stat-label { font-size: 11px; color: #888; margin-top: 2px; }
+.stat-num.paid { color: #1D9E75; }
+.stat-num.unpaid { color: #D85A30; }
+.section { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden; }
+.section-header { padding: 0.75rem 1rem; border-bottom: 0.5px solid #e0e0d8; display: flex; align-items: center; justify-content: space-between; }
+.section-title { font-size: 14px; font-weight: 500; color: #111; }
+.member-row { display: flex; align-items: center; padding: 0.65rem 1rem; border-bottom: 0.5px solid #e0e0d8; gap: 10px; }
+.member-row:last-child { border-bottom: none; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #E6F1FB; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; color: #185FA5; flex-shrink: 0; }
+.member-name { flex: 1; font-size: 14px; color: #111; }
+.toggle-btn { border: none; border-radius: 20px; padding: 5px 14px; font-size: 12px; cursor: pointer; font-weight: 500; }
+.toggle-btn.paid { background: #E1F5EE; color: #0F6E56; }
+.toggle-btn.unpaid { background: #FAECE7; color: #993C1D; }
+.del-btn { background: none; border: none; cursor: pointer; color: #aaa; font-size: 16px; padding: 4px; }
+.del-btn:hover { color: #D85A30; }
+.add-area { padding: 0.75rem 1rem; display: flex; gap: 8px; }
+.add-area input { flex: 1; border: 0.5px solid #ccc; border-radius: 8px; padding: 8px 10px; font-size: 14px; background: #fff; color: #111; outline: none; }
+.add-area input:focus { border-color: #378ADD; }
+.add-btn { background: none; border: 0.5px solid #ccc; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; color: #333; white-space: nowrap; }
+.add-btn:hover { background: #f5f5f0; }
+.fee-setting { display: flex; align-items: center; gap: 8px; padding: 0.75rem 1rem; }
+.fee-setting label { font-size: 13px; color: #888; }
+.fee-setting input { width: 100px; border: 0.5px solid #ccc; border-radius: 8px; padding: 6px 8px; font-size: 14px; color: #111; outline: none; }
+.fee-setting span { font-size: 13px; color: #888; }
+.empty { text-align: center; padding: 1.5rem; color: #aaa; font-size: 13px; }
+.tab-bar { display: flex; gap: 6px; margin-bottom: 0.75rem; }
+.tab { flex: 1; padding: 8px; text-align: center; font-size: 13px; border: 0.5px solid #e0e0d8; border-radius: 8px; cursor: pointer; color: #888; background: #fff; }
+.tab.active { background: #f0efe8; color: #111; font-weight: 500; border-color: #ccc; }
+.history-row { padding: 0.65rem 1rem; border-bottom: 0.5px solid #e0e0d8; display: flex; justify-content: space-between; align-items: center; }
+.history-row:last-child { border-bottom: none; }
+.history-month { font-size: 13px; color: #888; }
+.history-rate { font-size: 13px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <h1>🏒 アイスホッケー部 部費管理</h1>
+    <p id="fee-label">月額部費：読込中...</p>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" id="tab-current" onclick="switchTab('current')">今月の管理</div>
+    <div class="tab" id="tab-members" onclick="switchTab('members')">部員管理</div>
+    <div class="tab" id="tab-history" onclick="switchTab('history')">履歴</div>
+  </div>
+
+  <div id="view-current">
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">◀</button>
+      <span class="month-label" id="month-display">---</span>
+      <button onclick="changeMonth(1)">▶</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="stat-total">0</div><div class="stat-label">部員数</div></div>
+      <div class="stat"><div class="stat-num paid" id="stat-paid">0</div><div class="stat-label">支払済</div></div>
+      <div class="stat"><div class="stat-num unpaid" id="stat-unpaid">0</div><div class="stat-label">未払い</div></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">支払い状況</span>
+        <span style="font-size:12px;color:#aaa">タップで切り替え</span>
+      </div>
+      <div id="payment-list"></div>
+    </div>
+  </div>
+
+  <div id="view-members" style="display:none">
+    <div class="section">
+      <div class="section-header"><span class="section-title">部員リスト</span></div>
+      <div id="member-list"></div>
+      <div class="add-area">
+        <input type="text" id="new-member-input" placeholder="氏名を入力" onkeydown="if(event.key==='Enter')addMember()">
+        <button class="add-btn" onclick="addMember()">+ 追加</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header"><span class="section-title">月額部費の設定</span></div>
+      <div class="fee-setting">
+        <label>月額</label>
+        <input type="number" id="fee-input" placeholder="3000" oninput="updateFee()">
+        <span>円</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-history" style="display:none">
+    <div class="section">
+      <div class="section-header"><span class="section-title">月別 支払い率</span></div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { members: [], payments: {}, fee: 3000 };
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth() + 1;
+
+function load() {
+  try { const s = localStorage.getItem('hockey_fee_v1'); if(s) state = JSON.parse(s); } catch(e) {}
+  document.getElementById('fee-input').value = state.fee || 3000;
+  render();
+}
+
+function save() { try { localStorage.setItem('hockey_fee_v1', JSON.stringify(state)); } catch(e) {} }
+
+function monthKey(y, m) { return y + '-' + String(m).padStart(2,'0'); }
+
+function render() {
+  document.getElementById('fee-label').textContent = '月額部費：' + (state.fee || 3000).toLocaleString() + '円';
+  document.getElementById('month-display').textContent = currentYear + '年 ' + currentMonth + '月';
+  const key = monthKey(currentYear, currentMonth);
+  const paid = state.payments[key] || {};
+  const total = state.members.length;
+  const paidCount = state.members.filter(m => paid[m]).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-paid').textContent = paidCount;
+  document.getElementById('stat-unpaid').textContent = total - paidCount;
+
+  const pl = document.getElementById('payment-list');
+  if (state.members.length === 0) {
+    pl.innerHTML = '<div class="empty">部員を登録してください</div>';
+  } else {
+    pl.innerHTML = state.members.map(m => {
+      const isPaid = !!paid[m];
+      return `<div class="member-row">
+        <div class="avatar">${m.charAt(0)}</div>
+        <span class="member-name">${m}</span>
+        <button class="toggle-btn ${isPaid ? 'paid' : 'unpaid'}" onclick="togglePayment('${m.replace(/'/g,"\\'")}')">
+          ${isPaid ? '✓ 支払済' : '未払い'}
+        </button>
+      </div>`;
+    }).join('');
+  }
+
+  const ml = document.getElementById('member-list');
+  ml.innerHTML = state.members.length === 0
+    ? '<div class="empty">まだ部員がいません</div>'
+    : state.members.map(m => `<div class="member-row">
+        <div class="avatar">${m.charAt(0)}</div>
+        <span class="member-name">${m}</span>
+        <button class="del-btn" onclick="deleteMember('${m.replace(/'/g,"\\'")}')">✕</button>
+      </div>`).join('');
+
+  const hl = document.getElementById('history-list');
+  const keys = Object.keys(state.payments).sort().reverse();
+  if (keys.length === 0) {
+    hl.innerHTML = '<div class="empty">履歴がまだありません</div>';
+  } else {
+    hl.innerHTML = keys.map(k => {
+      const pd = state.payments[k] || {};
+      const cnt = state.members.filter(m => pd[m]).length;
+      const tot = state.members.length;
+      const rate = tot > 0 ? Math.round(cnt / tot * 100) : 0;
+      const [y, mo] = k.split('-');
+      return `<div class="history-row">
+        <span class="history-month">${y}年 ${parseInt(mo)}月</span>
+        <span class="history-rate" style="color:${rate >= 80 ? '#1D9E75' : rate >= 50 ? '#BA7517' : '#D85A30'}">${cnt}/${tot}人 (${rate}%)</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function togglePayment(name) {
+  const key = monthKey(currentYear, currentMonth);
+  if (!state.payments[key]) state.payments[key] = {};
+  state.payments[key][name] = !state.payments[key][name];
+  save(); render();
+}
+
+function addMember() {
+  const inp = document.getElementById('new-member-input');
+  const name = inp.value.trim();
+  if (!name || state.members.includes(name)) return;
+  state.members.push(name);
+  inp.value = '';
+  save(); render();
+}
+
+function deleteMember(name) {
+  if (!confirm(name + ' を削除しますか？')) return;
+  state.members = state.members.filter(m => m !== name);
+  save(); render();
+}
+
+function updateFee() {
+  const val = parseInt(document.getElementById('fee-input').value) || 3000;
+  state.fee = val;
+  save(); render();
+}
+
+function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+  if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+  render();
+}
+
+function switchTab(tab) {
+  ['current','members','history'].forEach(t => {
+    document.getElementById('view-' + t).style.display = t === tab ? '' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+load();
+</script>
+</body>
+</html>
